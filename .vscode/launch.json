@@ -1,0 +1,57 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Android",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "/Users/achmadfathullah/.asdf/shims/node",
+      "args": [
+        "node_modules/npm/bin/npm-cli.js",
+        "run",
+        "android"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run iOS",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "/Users/achmadfathullah/.asdf/shims/node",
+      "args": [
+        "node_modules/npm/bin/npm-cli.js",
+        "run",
+        "ios"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run Web",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "/Users/achmadfathullah/.asdf/shims/node",
+      "args": [
+        "node_modules/npm/bin/npm-cli.js",
+        "run",
+        "web"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run Expo",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "/Users/achmadfathullah/.asdf/shims/node",
+      "args": [
+        "node_modules/npm/bin/npm-cli.js",
+        "run",
+        "start"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

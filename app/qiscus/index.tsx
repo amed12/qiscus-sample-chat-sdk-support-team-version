@@ -47,17 +47,26 @@ function distinct<T>(stream: Stream<T>): Stream<T> {
 export const qiscus = new QiscusSDK();
 const appId = 'qchatsdk--wild8hg4ciy';
 
-const event = mitt(); // Type for mitt events
+const event = mitt();
+
+// Create the event stream
 export const event$ = xs.create<EventData>({
   start(listener) {
-    event.on('event', (data: EventData) => {
-      listener.next({
-        kind: data.kind,
-        data: data.data,
-      });
+    event.on('event', (data: EventData | undefined) => {
+      // Handle the case when data is undefined
+      if (data !== undefined) {
+        listener.next({
+          kind: data.kind,
+          data: data.data,
+        });
+      } else {
+        console.warn('Received undefined event data');
+      }
     });
   },
-  stop() {},
+  stop() {
+    // Perform any cleanup if necessary
+  },
 });
 
 // Define utility function types
