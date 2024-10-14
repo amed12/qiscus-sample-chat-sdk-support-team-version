@@ -45,7 +45,7 @@ function distinct<T>(stream: Stream<T>): Stream<T> {
 }
 
 export const qiscus = new QiscusSDK();
-const appId = 'qchatsdk--wild8hg4ciy';
+const appId = 'ayosrc-tzvpgcnxyliz1g';
 
 const event = mitt();
 

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, TextInput, Button } from 'react-native';
+import { View, TextInput, Button, Platform } from 'react-native';
 import { styles } from './style';
 import { init, qiscus } from './qiscus'; // Import the init function
-import { useRouter } from 'expo-router'; // Import useRouter for navigation
+import { Redirect, useRouter } from 'expo-router'; // Import useRouter for navigation
 
 const App: React.FC = () => {
   const [userId, setUserId] = useState('');
@@ -14,9 +14,9 @@ const App: React.FC = () => {
     init(); // Initialize Qiscus using the imported init function
 
     // Check if the user is already logged in
-    if (qiscus.isLogin) {
-      navigateToRoomList(); // Automatically navigate if already logged in
-    }
+    // if (qiscus.isLogin) {
+    //   navigateToRoomList(); // Automatically navigate if already logged in
+    // }
   }, []);
 
   // Login function
@@ -32,8 +32,9 @@ const App: React.FC = () => {
 
   // Navigate to the Room List page after successful login
   const navigateToRoomList = () => {
-    router.push('/component/roomlist'); // Navigate to Room List page
+    router.push('/page/roomlist'); // Navigate to Room List page
   };
+
 
   return (
     <View style={styles.container}>
@@ -54,6 +55,9 @@ const App: React.FC = () => {
           />
           <Button title="Login" onPress={login} />
         </View>
+      )}
+      {qiscus.isLogin && (
+        <Redirect href="/component/roomlist" />
       )}
     </View>
   );
