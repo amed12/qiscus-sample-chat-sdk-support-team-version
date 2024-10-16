@@ -193,7 +193,7 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
       room.id === roomId ? { ...room, count_notif: 0 } : room
     );
     this.setState({ rooms: updatedRooms });
-    router.push(`/chat/${roomId}`);
+    router.push({ pathname: "/page/chatroom/", params: { roomId: roomId } });
   };
 
   _openUserList = () => {
@@ -254,7 +254,7 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
               style={styles.btnAvatar}
               onPress={this._openProfile}
             >
-              <Image style={styles.avatar} source={{ uri: avatarURL }} />
+              {/* <Image style={styles.avatar} source={{ uri: avatarURL }} /> */}
             </TouchableOpacity>
           )}
           renderRightButton={() => (

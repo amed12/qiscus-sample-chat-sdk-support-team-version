@@ -1,7 +1,7 @@
 import xs, { Stream } from 'xstream';
 import mitt from 'mitt';
 import { Platform } from 'react-native';
-import QiscusSDK from 'qiscus-sdk-core'; 
+import QiscusSDK from 'qiscus-sdk-core';
 
 // Define types for the QiscusSDK and event types
 type AuthData = any;
@@ -109,33 +109,50 @@ export function init(): void {
   qiscus.init({
     AppId: appId,
     options: {
-      loginSuccessCallback(authData: AuthData) {
+      debugMode: true,
+      loginSuccessCallback: (authData) => {
         event.emit('event', { kind: 'login-success', data: authData });
+        console.log('Successfully logged in:', authData);
       },
-      newMessagesCallback(messages: Message[]) {
+      loginErrorCallback: (error) => {
+        console.error('Login failed:', error);
+        event.emit('event', { kind: 'login-error', data: error });
+      },
+      newMessagesCallback: (messages) => {
         messages.forEach((message) => {
           event.emit('event', { kind: 'new-message', data: message });
+          console.log('New message received:', message);
         });
       },
-      presenceCallback(data: PresenceData) {
-        const [isOnline, lastOnlineStr] = data.split(':');
-        const lastOnline = new Date(Number(lastOnlineStr));
-        event.emit('event', {
-          kind: 'online-presence',
-          data: { isOnline: isOnline === '1', lastOnline },
-        });
-      },
-      commentReadCallback(data: any) {
-        event.emit('event', { kind: 'comment-read', data });
-      },
-      commentDeliveredCallback(data: any) {
+      commentDeliveredCallback: (data) => {
+        console.log('Message delivered:', data);
         event.emit('event', { kind: 'comment-delivered', data });
       },
-      typingCallback(data: any) {
+      commentReadCallback: (data) => {
+        console.log('Message read:', data);
+        event.emit('event', { kind: 'comment-read', data });
+      },
+      presenceCallback: (data, userId) => {
+        const [isOnline, lastOnline] = data.split(':');
+        event.emit('event', {
+          kind: 'online-presence',
+          data: { userId, isOnline: isOnline === '1', lastOnline: new Date(Number(lastOnline)) },
+        });
+      },
+      typingCallback: (data) => {
+        console.log(`${data.username} is typing...`);
         event.emit('event', { kind: 'typing', data });
       },
-      chatRoomCreatedCallback(data: any) {
-        event.emit('event', { kind: 'chat-room-created', data });
+      onReconnectCallback: (data) => {
+        console.log('Reconnected:', data);
+      },
+      commentDeletedCallback: (data) => {
+        console.log('Comment deleted:', data);
+        event.emit('event', { kind: 'comment-deleted', data });
+      },
+      roomClearedCallback: (data) => {
+        console.log('Room cleared:', data);
+        event.emit('event', { kind: 'room-cleared', data });
       },
     },
   });

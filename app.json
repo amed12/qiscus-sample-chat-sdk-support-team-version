@@ -4,27 +4,24 @@
     "slug": "support-chat-sdk-sample",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.qiscus.supportchatsdk"  // Add your iOS bundle identifier
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      },
+      "package": "com.qiscus.supportchatsdk"  // Add your Android package name
     },
     "plugins": [
       "expo-router"
-    ]
+    ],
+    "scheme": "supportchatsdk"  // Add a unique scheme for deep linking
   }
 }
