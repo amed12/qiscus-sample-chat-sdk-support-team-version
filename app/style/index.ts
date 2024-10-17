@@ -20,4 +20,9 @@ export const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 5,
   },
+  iconStatus: {
+    width: 16,
+    height: 16,
+    marginLeft: 5, // Space between text and status icon
+  },
 });

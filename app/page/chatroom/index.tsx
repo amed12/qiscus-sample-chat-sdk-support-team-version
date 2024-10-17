@@ -8,18 +8,24 @@ import {
     StyleSheet,
     TouchableOpacity,
     KeyboardAvoidingView,
+    Image,
     Platform,
 } from 'react-native';
 import * as Qiscus from '../../qiscus'; // Refactored import for Qiscus
 import { useLocalSearchParams } from 'expo-router';
 import xs from 'xstream';
 import * as dateFns from 'date-fns';
+import AnimatedSending from '../../component/animated-sending';
+import MessageStatus from '../../component/message-status';
 
 interface Message {
     id: string;
+    unique_temp_id: string;
     message: string;
     type: string;
     sender: string; // e.g., 'me' or 'other'
+    status: string;
+    timestamp: number;
 }
 
 const ChatRoomScreen: React.FC = () => {
@@ -96,6 +102,7 @@ const ChatRoomScreen: React.FC = () => {
                             id: msg.id,
                             message: msg.message,
                             timestamp: msg.timestamp,
+                            status: msg.status,
                             sender: msg.email === Qiscus.currentUser().email ? 'me' : 'other',
                         }));
 
@@ -119,9 +126,26 @@ const ChatRoomScreen: React.FC = () => {
         // Handle Qiscus event streams (new message, read, delivered, typing, online presence)
         const mergedStream = xs.merge(
             Qiscus.newMessage$().map((newMessage: any) => handleNewMessage(newMessage)), // Use Qiscus
-            Qiscus.messageRead$().map((message: any) => handleMessageRead(message)), // Use Qiscus
-            Qiscus.messageDelivered$().map((message: any) => handleMessageDelivered(message)), // Use Qiscus
-            Qiscus.onlinePresence$().map((presence: any) => handleOnlinePresence(presence)), // Use Qiscus
+            Qiscus.messageRead$().map((event: any) => {
+                try {
+                    console.log('read come', event['comment']);
+
+                    // Access event.comment directly, as it might already be an object
+                    handleNewMessage(event['comment']);
+                } catch (error) {
+                    console.error("Error accessing comment:", error);
+                }
+            }),  // Access 'comment' for message read events
+            Qiscus.messageDelivered$().map((event: any) => {
+                try {
+                    // Access event.comment directly, as it might already be an object
+                    console.log('delivered come', event['comment']);
+                    handleNewMessage(event['comment']);
+                } catch (error) {
+                    console.error("Error accessing comment:", error);
+                }
+            }),  // Access 'comment' for message delivered events
+            // Qiscus.onlinePresence$().map((presence: any) => handleOnlinePresence(presence)), // Use Qiscus
             Qiscus.typing$()
                 .filter((typingEvent: any) => String(typingEvent.room_id) === String(roomId))
                 .map((typingEvent: any) => handleTyping(typingEvent))
@@ -142,41 +166,80 @@ const ChatRoomScreen: React.FC = () => {
         };
     }, [roomId]);
 
+    const statusOrder = {
+        sending: 1,
+        sent: 2,
+        failed: 2,
+        delivered: 3,
+        read: 4,
+    };
+
+    // Function to check if the new status has higher precedence
+    const shouldUpdateStatus = (currentStatus: string, newStatus: string) => {
+        return statusOrder[newStatus] > statusOrder[currentStatus];
+    };
+
     // Handlers for the different events
     const handleNewMessage = (newMessage: any) => {
-        console.log("New message received:", newMessage);
 
         flatListRef.current?.scrollToEnd({ animated: true });
 
-        const formattedMessage: Message = {
-            id: newMessage.id,
-            message: newMessage.message,
-            type: newMessage.type,
-            sender: newMessage.email === Qiscus.currentUser().email ? 'me' : 'other', // Use Qiscus.qiscus
-        };
-
         setMessages((prevMessages) => {
             // Check if the message ID already exists in the list
-            const messageIndex = prevMessages.findIndex((msg) => msg.id === newMessage.id);
+            const messageIndex = prevMessages.findIndex((msg) => msg.unique_temp_id === newMessage.unique_temp_id);
 
             if (messageIndex !== -1) {
-                // Update the existing message
-                const updatedMessages = [...prevMessages];
-                updatedMessages[messageIndex] = formattedMessage;
-                return updatedMessages;
+                // If message exists, check if the new status has higher precedence
+                const currentMessage = prevMessages[messageIndex];
+                if (shouldUpdateStatus(currentMessage.status, newMessage.status)) {
+                    // Update the existing message status only if the new status has higher precedence
+                    const updatedMessages = [...prevMessages];
+                    updatedMessages[messageIndex] = { ...currentMessage, status: newMessage.status };
+                    console.log('update status');
+                    return updatedMessages;
+                }
+                // Otherwise, don't update the status
+                console.log('not update status');
+                return prevMessages;
             }
-
             // Add the new message if it doesn't already exist
-            return [...prevMessages, formattedMessage];
+            console.log('not update status and add');
+            return [...prevMessages, newMessage];
         });
     };
 
-    const handleMessageRead = (message: any) => {
-        console.log("Message read:", message);
+    const handleMessageRead = ({ comment }: any) => {
+        const commentTimestamp = new Date(comment.timestamp).getTime();
+
+        setMessages((prevMessages) => {
+            const updatedMessages = prevMessages.map((msg) => {
+                // Update the status of all messages before or at the same timestamp to 'read'
+                if (msg.timestamp <= commentTimestamp) {
+                    return { ...msg, status: 'read' };
+                }
+                return msg;
+            });
+
+            return updatedMessages;
+        });
     };
 
-    const handleMessageDelivered = (message: any) => {
-        console.log("Message delivered:", message);
+    // Function to handle when a message is delivered
+    const handleMessageDelivered = ({ comment }: any) => {
+        const commentTimestamp = new Date(comment.timestamp).getTime();
+
+        setMessages((prevMessages) => {
+            const updatedMessages = prevMessages.map((msg) => {
+                // Update the status of all messages before or at the same timestamp to 'delivered',
+                // but only if they haven't already been marked as 'read'.
+                if (msg.timestamp <= commentTimestamp && msg.status !== 'read') {
+                    return { ...msg, status: 'delivered' };
+                }
+                return msg;
+            });
+
+            return updatedMessages;
+        });
     };
 
     const handleOnlinePresence = (presence: any) => {
@@ -187,23 +250,45 @@ const ChatRoomScreen: React.FC = () => {
         console.log(`${typingEvent.username} is typing...`);
     };
 
+    const prepareMessage = (messageText: string): Message => {
+        const date = new Date();
+
+        return {
+            id: '' + date.getTime(),
+            message: messageText,
+            type: 'text',
+            status: 'sending',
+            sender: 'me',
+            timestamp: date.getTime(),
+            unique_temp_id: 'ts-rn' + date.getTime()
+        };
+    };
+
     // Send a message
     const sendMessage = () => {
         if (!messageText.trim()) return;
 
         setIsSending(true);
 
+        const newMessage = prepareMessage(messageText);
+
+        // Add the message with 'sending' status first
+        setMessages((prevMessages) => [...prevMessages, newMessage]);
+
         Qiscus.qiscus // Use Qiscus.qiscus
-            .sendComment(roomId, messageText)
+            .sendComment(roomId, messageText, newMessage.unique_temp_id)
             .then((comment) => {
-                console.log('Message sent:', comment);
+                handleNewMessage(comment);
                 setMessageText('');
                 setIsSending(false);
                 flatListRef.current?.scrollToEnd({ animated: true });
             })
             .catch((error) => {
-                console.error('Failed to send message:', error);
+                newMessage.status = 'failed';
+                handleNewMessage(newMessage);
                 setIsSending(false);
+                console.log('Error sending message', error);
+
             });
     };
 
@@ -229,9 +314,11 @@ const ChatRoomScreen: React.FC = () => {
                 <Text style={isMe ? styles.myMessageText : styles.otherMessageText}>
                     {item.message}
                 </Text>
+                {isMe && <MessageStatus status={item.status} />}
             </View>
         );
     };
+
 
     return (
         <KeyboardAvoidingView
@@ -248,7 +335,7 @@ const ChatRoomScreen: React.FC = () => {
                 onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
                 onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
             />
-    
+
             <View style={styles.inputContainer}>
                 <TextInput
                     style={styles.input}
@@ -265,7 +352,7 @@ const ChatRoomScreen: React.FC = () => {
                 </TouchableOpacity>
             </View>
         </KeyboardAvoidingView>
-    );    
+    );
 };
 
 const styles = StyleSheet.create({
@@ -339,6 +426,11 @@ const styles = StyleSheet.create({
     sendButtonText: {
         color: '#fff',
         fontWeight: 'bold',
+    },
+    iconStatus: {
+        width: 16,
+        height: 16,
+        marginLeft: 5, // Space between text and status icon
     },
 });
 

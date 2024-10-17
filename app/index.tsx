@@ -5,8 +5,12 @@ import { init, qiscus } from './qiscus'; // Import the init function
 import { Redirect, useRouter } from 'expo-router'; // Import useRouter for navigation
 
 const App: React.FC = () => {
-  const [userId, setUserId] = useState('');
-  const [userKey, setUserKey] = useState('');
+  const defaultUserId = Platform.OS === 'ios' ? 'Qiscus-test' : 'qiscus-test-2';
+  const defaultUserKey = Platform.OS === 'ios' ? 'Passkey' : 'passkey';
+
+  // Initialize state with default values
+  const [userId, setUserId] = useState(defaultUserId);
+  const [userKey, setUserKey] = useState(defaultUserKey);
   const router = useRouter(); // Use the router hook from expo-router
 
   // Call init when the app starts

@@ -45,7 +45,7 @@ function distinct<T>(stream: Stream<T>): Stream<T> {
 }
 
 export const qiscus = new QiscusSDK();
-const appId = 'ayosrc-tzvpgcnxyliz1g';
+const appId = 'qchatsdk--0wdmerq6b7v';
 
 const event = mitt();
 
@@ -121,24 +121,25 @@ export function init(): void {
       newMessagesCallback: (messages) => {
         messages.forEach((message) => {
           event.emit('event', { kind: 'new-message', data: message });
-          console.log('New message received:', message);
+          console.log('New message come:', message);
         });
       },
-      commentDeliveredCallback: (data) => {
-        console.log('Message delivered:', data);
-        event.emit('event', { kind: 'comment-delivered', data });
+      commentDeliveredCallback: (messages) => {
+        // console.log('Message delivered:', messages);
+        event.emit('event', { kind: 'comment-delivered', data: messages });
+
       },
-      commentReadCallback: (data) => {
-        console.log('Message read:', data);
-        event.emit('event', { kind: 'comment-read', data });
+      commentReadCallback: (messages) => {
+        // console.log('Message read:', messages);
+        event.emit('event', { kind: 'comment-read',data: messages });
       },
-      presenceCallback: (data, userId) => {
-        const [isOnline, lastOnline] = data.split(':');
-        event.emit('event', {
-          kind: 'online-presence',
-          data: { userId, isOnline: isOnline === '1', lastOnline: new Date(Number(lastOnline)) },
-        });
-      },
+      // presenceCallback: (data, userId) => {
+      //   const [isOnline, lastOnline] = data.split(':');
+      //   event.emit('event', {
+      //     kind: 'online-presence',
+      //     data: { userId, isOnline: isOnline === '1', lastOnline: new Date(Number(lastOnline)) },
+      //   });
+      // },
       typingCallback: (data) => {
         console.log(`${data.username} is typing...`);
         event.emit('event', { kind: 'typing', data });
