@@ -15,8 +15,8 @@ import * as Qiscus from '../../qiscus'; // Refactored import for Qiscus
 import { useLocalSearchParams } from 'expo-router';
 import xs from 'xstream';
 import * as dateFns from 'date-fns';
-import AnimatedSending from '../../component/animated-sending';
 import MessageStatus from '../../component/message-status';
+import * as ImagePicker from 'expo-image-picker';
 
 interface Message {
     id: string;
@@ -36,6 +36,7 @@ const ChatRoomScreen: React.FC = () => {
     const [isSending, setIsSending] = useState<boolean>(false);
     const [room, setRoom] = useState<any>(null);
     const [isLoadMoreable, setIsLoadMoreable] = useState<boolean>(true);
+    const [isUploading, setIsUploading] = useState<boolean>(false);
     const flatListRef = useRef<FlatList>(null);
 
     useEffect(() => {
@@ -265,18 +266,16 @@ const ChatRoomScreen: React.FC = () => {
     };
 
     // Send a message
-    const sendMessage = () => {
-        if (!messageText.trim()) return;
+    const sendMessage = (content: string = messageText) => {
+        if (!content.trim()) return;
 
         setIsSending(true);
+        const newMessage = prepareMessage(content);
 
-        const newMessage = prepareMessage(messageText);
-
-        // Add the message with 'sending' status first
         setMessages((prevMessages) => [...prevMessages, newMessage]);
 
-        Qiscus.qiscus // Use Qiscus.qiscus
-            .sendComment(roomId, messageText, newMessage.unique_temp_id)
+        Qiscus.qiscus
+            .sendComment(roomId, content, newMessage.unique_temp_id)
             .then((comment) => {
                 handleNewMessage(comment);
                 setMessageText('');
@@ -288,7 +287,6 @@ const ChatRoomScreen: React.FC = () => {
                 handleNewMessage(newMessage);
                 setIsSending(false);
                 console.log('Error sending message', error);
-
             });
     };
 
@@ -319,6 +317,44 @@ const ChatRoomScreen: React.FC = () => {
         );
     };
 
+    const pickAndUploadImage = async () => {
+        const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permissionResult.granted) {
+            alert("Permission to access camera roll is required!");
+            return;
+        }
+
+        const pickerResult = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            quality: 1,
+        });
+
+        if (pickerResult.assets && pickerResult.assets.length > 0) {
+            setIsUploading(true);
+            const file = {
+                uri: pickerResult.assets[0].uri,
+                name: 'photo.jpg',
+                type: 'image/jpeg',
+            };
+
+            Qiscus.qiscus.upload(file, (error, progress, fileURL) => {
+                if (error) {
+                    console.error("Error uploading image:", error);
+                    setIsUploading(false);
+                    return;
+                }
+                if (progress) {
+                    console.log(`Upload progress: ${progress.percent}%`);
+                }
+                if (fileURL) {
+                    sendMessage(fileURL);
+                    setIsUploading(false);
+                }
+            });
+        }
+    };
+
 
     return (
         <KeyboardAvoidingView
@@ -343,9 +379,12 @@ const ChatRoomScreen: React.FC = () => {
                     value={messageText}
                     onChangeText={setMessageText}
                 />
+                <TouchableOpacity style={styles.photoButton} onPress={pickAndUploadImage} disabled={isUploading}>
+                    <Text style={styles.photoButtonText}>{isUploading ? "Uploading..." : "Photo"}</Text>
+                </TouchableOpacity>
                 <TouchableOpacity
                     style={[styles.sendButton, { opacity: isSending || !messageText.trim() ? 0.6 : 1 }]}
-                    onPress={sendMessage}
+                    onPress={() => sendMessage()}
                     disabled={isSending || !messageText.trim()}
                 >
                     <Text style={styles.sendButtonText}>{isSending ? 'Sending...' : 'Send'}</Text>
@@ -385,18 +424,18 @@ const styles = StyleSheet.create({
         padding: 10,
         marginVertical: 5,
     },
-    myMessageContainer: {
-        backgroundColor: '#e0e0e0', // White/Gray bubble for "me"
-        alignSelf: 'flex-end',
-    },
     otherMessageContainer: {
-        backgroundColor: '#1E90FF', // Blue bubble for "other"
+        backgroundColor: '#e0e0e0', // White/Gray bubble for "other"
         alignSelf: 'flex-start',
     },
-    myMessageText: {
-        color: '#000',
+    myMessageContainer: {
+        backgroundColor: '#1E90FF', // Blue bubble for "me"
+        alignSelf: 'flex-end',
     },
     otherMessageText: {
+        color: '#000',
+    },
+    myMessageText: {
         color: '#fff',
     },
     inputContainer: {
@@ -431,6 +470,17 @@ const styles = StyleSheet.create({
         width: 16,
         height: 16,
         marginLeft: 5, // Space between text and status icon
+    },
+    photoButton: {
+        backgroundColor: '#FFA500',
+        borderRadius: 20,
+        paddingHorizontal: 15,
+        paddingVertical: 10,
+        marginLeft: 5,
+    },
+    photoButtonText: {
+        color: '#fff',
+        fontWeight: 'bold',
     },
 });
 

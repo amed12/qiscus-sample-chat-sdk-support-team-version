@@ -16,11 +16,6 @@ const App: React.FC = () => {
   // Call init when the app starts
   useEffect(() => {
     init(); // Initialize Qiscus using the imported init function
-
-    // Check if the user is already logged in
-    // if (qiscus.isLogin) {
-    //   navigateToRoomList(); // Automatically navigate if already logged in
-    // }
   }, []);
 
   // Login function

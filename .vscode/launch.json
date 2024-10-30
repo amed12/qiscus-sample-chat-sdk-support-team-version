@@ -2,12 +2,19 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "command": "npm run android",
+      "name": "Run npm start android",
+      "request": "launch",
+      "type": "node-terminal"
+    },
+
+    {
       "name": "Run Android",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "/Users/achmadfathullah/.asdf/shims/node",
+      "runtimeExecutable": "/Users/achmadfathullah/.asdf/shims",
       "args": [
-        "node_modules/npm/bin/npm-cli.js",
+        "npm",
         "run",
         "android"
       ],
