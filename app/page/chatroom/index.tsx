@@ -10,6 +10,7 @@ import {
     KeyboardAvoidingView,
     Image,
     Platform,
+    Modal,
 } from 'react-native';
 import * as Qiscus from '../../qiscus'; // Refactored import for Qiscus
 import { useLocalSearchParams } from 'expo-router';
@@ -35,6 +36,9 @@ const ChatRoomScreen: React.FC = () => {
     const [messageText, setMessageText] = useState<string>(''); // Store the input message
     const [isSending, setIsSending] = useState<boolean>(false);
     const [room, setRoom] = useState<any>(null);
+    const [fileURL, setFileURL] = useState<string | null>(null);
+    const [caption, setCaption] = useState<string>('');
+    const [isCaptionModalVisible, setIsCaptionModalVisible] = useState<boolean>(false);
     const [isLoadMoreable, setIsLoadMoreable] = useState<boolean>(true);
     const [isUploading, setIsUploading] = useState<boolean>(false);
     const flatListRef = useRef<FlatList>(null);
@@ -348,10 +352,21 @@ const ChatRoomScreen: React.FC = () => {
                     console.log(`Upload progress: ${progress.percent}%`);
                 }
                 if (fileURL) {
-                    sendMessage(fileURL);
+                    setFileURL(fileURL); // Set the file URL after upload
+                    setIsCaptionModalVisible(true); // Open caption modal
                     setIsUploading(false);
                 }
             });
+        }
+    };
+
+    const handleSendImage = () => {
+        if (fileURL) {
+            const messageContent = caption.trim() ? `${caption}\n${fileURL}` : `photo.jpg\n${fileURL}`;
+            sendMessage(messageContent);
+            setCaption(''); // Clear the caption input
+            setFileURL(null); // Clear the file URL after sending
+            setIsCaptionModalVisible(false); // Close the modal
         }
     };
 
@@ -371,6 +386,30 @@ const ChatRoomScreen: React.FC = () => {
                 onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
                 onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
             />
+
+<Modal
+                animationType="slide"
+                transparent={true}
+                visible={isCaptionModalVisible}
+                onRequestClose={() => setIsCaptionModalVisible(false)}
+            >
+                <View style={styles.modalContainer}>
+                    <View style={styles.modalContent}>
+                        <Text style={styles.modalTitle}>Add a caption</Text>
+                        {fileURL && <Image source={{ uri: fileURL }} style={styles.imagePreview} />}
+                        <TextInput
+                            style={styles.modalInput}
+                            placeholder="Enter caption (optional)"
+                            value={caption}
+                            onChangeText={setCaption}
+                        />
+                        <View style={styles.modalButtons}>
+                            <Button title="Cancel" onPress={() => setIsCaptionModalVisible(false)} />
+                            <Button title="Send" onPress={handleSendImage} />
+                        </View>
+                    </View>
+                </View>
+            </Modal>
 
             <View style={styles.inputContainer}>
                 <TextInput
@@ -395,6 +434,44 @@ const ChatRoomScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+    modalContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(0, 0, 0, 0.5)', // Semi-transparent background
+    },
+    modalContent: {
+        width: '80%',
+        backgroundColor: '#fff',
+        borderRadius: 10,
+        padding: 20,
+        alignItems: 'center',
+    },
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 15,
+    },
+    modalInput: {
+        width: '100%',
+        borderColor: '#ccc',
+        borderWidth: 1,
+        borderRadius: 5,
+        padding: 10,
+        marginBottom: 15,
+        backgroundColor: '#f9f9f9',
+    },
+    modalButtons: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        width: '100%',
+    },
+    imagePreview: {
+        width: '100%',
+        height: 200,
+        resizeMode: 'contain',
+        marginBottom: 15,
+    },
     messageListContainer: {
         paddingHorizontal: 16,
         paddingBottom: 20, // Add some padding to the bottom so the last message isn't covered by the input

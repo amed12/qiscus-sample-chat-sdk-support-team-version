@@ -36,14 +36,14 @@ const MessageStatus: React.FC<MessageStatusProps> = ({ status }) => {
     if (status === 'sent' || status === 'delivered') {
       // Gray color for delivered
       return deliveredUri ? (
-        <Image style={[styles.iconStatus, { tintColor: 'gray' }]} source={{ uri: deliveredUri }} />
+        <Image style={[styles.iconStatus, { tintColor: 'white' }]} source={{ uri: deliveredUri }} />
       ) : null;
     }
 
     if (status === 'read') {
       // Green color for read
       return readUri ? (
-        <Image style={[styles.iconStatus, { tintColor: 'green' }]} source={{ uri: readUri }} />
+        <Image style={[styles.iconStatus, { tintColor: 'white' }]} source={{ uri: readUri }} />
       ) : null;
     }
 
