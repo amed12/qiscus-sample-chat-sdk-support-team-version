@@ -54,8 +54,12 @@ const ChatRoomScreen: React.FC = () => {
                 .subscribe({
                     next: (roomData) => {
                         setRoom(roomData);
+                        Qiscus.qiscus.publishOnlinePresence(true);
                     },
-                    error: (err) => console.error('Error loading room info:', err),
+                    error: function (err) {
+                        Qiscus.qiscus.publishOnlinePresence(false);
+                        return console.error('Error loading room info:', err);
+                    },
                 });
         };
 
@@ -150,7 +154,7 @@ const ChatRoomScreen: React.FC = () => {
                     console.error("Error accessing comment:", error);
                 }
             }),  // Access 'comment' for message delivered events
-            // Qiscus.onlinePresence$().map((presence: any) => handleOnlinePresence(presence)), // Use Qiscus
+            Qiscus.onlinePresence$().map((presence: any) => handleOnlinePresence(presence)), // Use Qiscus
             Qiscus.typing$()
                 .filter((typingEvent: any) => String(typingEvent.room_id) === String(roomId))
                 .map((typingEvent: any) => handleTyping(typingEvent))
@@ -374,20 +378,21 @@ const ChatRoomScreen: React.FC = () => {
     return (
         <KeyboardAvoidingView
             style={styles.container}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20} // Adjust offset for keyboard
         >
             <FlatList
                 ref={flatListRef}
                 data={messages}
-                keyExtractor={(item) => item.id}
+                keyExtractor={(item, index) => `${item.id}-${index}`} // Ensure unique keys
                 renderItem={renderMessage}
-                contentContainerStyle={styles.messageListContainer} // Add padding to the bottom
+                contentContainerStyle={styles.messageListContainer}
                 onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
                 onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                showsVerticalScrollIndicator={false}
             />
 
-<Modal
+
+            <Modal
                 animationType="slide"
                 transparent={true}
                 visible={isCaptionModalVisible}

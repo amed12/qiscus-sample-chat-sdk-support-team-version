@@ -45,7 +45,7 @@ function distinct<T>(stream: Stream<T>): Stream<T> {
 }
 
 export const qiscus = new QiscusSDK();
-const appId = 'qchatsdk--0wdmerq6b7v';
+const appId = 'qchatsdk--8jb2jltcwkm';
 
 const event = mitt();
 
@@ -133,13 +133,13 @@ export function init(): void {
         // console.log('Message read:', messages);
         event.emit('event', { kind: 'comment-read',data: messages });
       },
-      // presenceCallback: (data, userId) => {
-      //   const [isOnline, lastOnline] = data.split(':');
-      //   event.emit('event', {
-      //     kind: 'online-presence',
-      //     data: { userId, isOnline: isOnline === '1', lastOnline: new Date(Number(lastOnline)) },
-      //   });
-      // },
+      presenceCallback: (data, userId) => {
+        const [isOnline, lastOnline] = data.split(':');
+        event.emit('event', {
+          kind: 'online-presence',
+          data: { userId, isOnline: isOnline === '1', lastOnline: new Date(Number(lastOnline)) },
+        });
+      },
       typingCallback: (data) => {
         console.log(`${data.username} is typing...`);
         event.emit('event', { kind: 'typing', data });
