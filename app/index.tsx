@@ -21,7 +21,7 @@ const App: React.FC = () => {
   // Login function
   const login = () => {
     qiscus
-      .setUser(userId, userKey, 'Guest', '')
+      .setUser(userId, userKey, Platform.OS === 'ios' ? 'Guest' : 'Other Guest', '')
       .then(() => {
         console.log('Logged in as:', userId);
         navigateToRoomList(); // Navigate to room list after successful login

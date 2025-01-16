@@ -13,7 +13,7 @@ import {
     Modal,
 } from 'react-native';
 import * as Qiscus from '../../qiscus'; // Refactored import for Qiscus
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import xs from 'xstream';
 import * as dateFns from 'date-fns';
 import MessageStatus from '../../component/message-status';
@@ -42,6 +42,7 @@ const ChatRoomScreen: React.FC = () => {
     const [isLoadMoreable, setIsLoadMoreable] = useState<boolean>(true);
     const [isUploading, setIsUploading] = useState<boolean>(false);
     const flatListRef = useRef<FlatList>(null);
+    const router = useNavigation();
 
     useEffect(() => {
         // Function to load room information
@@ -52,7 +53,7 @@ const ChatRoomScreen: React.FC = () => {
                 .map(() => xs.from(Qiscus.qiscus?.getRoomById(roomId))) // Get room info after login
                 .flatten() // Flatten the stream of streams
                 .subscribe({
-                    next: (roomData: { id: string ,last_comment_id : string }) => {
+                    next: (roomData: { id: string, last_comment_id: string }) => {
                         setRoom(roomData);
                         Qiscus.qiscus.publishOnlinePresence(true);
                     },
@@ -154,7 +155,6 @@ const ChatRoomScreen: React.FC = () => {
                     console.error("Error accessing comment:", error);
                 }
             }),  // Access 'comment' for message delivered events
-            Qiscus.onlinePresence$().map((presence: any) => handleOnlinePresence(presence)), // Use Qiscus
             Qiscus.typing$()
                 .filter((typingEvent: any) => String(typingEvent.room_id) === String(roomId))
                 .map((typingEvent: any) => handleTyping(typingEvent))
@@ -168,12 +168,45 @@ const ChatRoomScreen: React.FC = () => {
 
         // Clean up the subscriptions on component unmount
         return () => {
+            console.log('Unsubscribing from chat room events');
             subscription.unsubscribe();
             roomSubscription.unsubscribe();
             messageSubscription.unsubscribe();
+            Qiscus.qiscus.publishOnlinePresence(false);
             Qiscus.qiscus?.exitChatRoom(); // Use Qiscus.qiscus
         };
     }, [roomId]);
+
+    useEffect(() => {
+        const updateTitle = async () => {
+            if (!room || !Qiscus.currentUser()) return;
+
+            const currentUserEmail = Qiscus.currentUser().email;
+            const otherParticipant = room.participants.find(
+                (participant) => participant.email !== currentUserEmail
+            );
+
+            if (otherParticipant) {
+                router.setOptions({
+                    headerTitle: otherParticipant.username || otherParticipant.name || 'Chat',
+                });
+            }
+        };
+
+        updateTitle();
+    }, [room, router]);
+
+    useEffect(() => {
+        const presenceSubscription = Qiscus.onlinePresence$()
+            .subscribe({
+                next: (presence) => handleOnlinePresence(presence),
+                error: (error) => console.error('Error in online presence subscription:', error),
+            });
+
+        return () => {
+            presenceSubscription.unsubscribe();
+        };
+    }, [room, router]);
 
     const statusOrder = {
         sending: 1,
@@ -252,8 +285,19 @@ const ChatRoomScreen: React.FC = () => {
         });
     };
 
-    const handleOnlinePresence = (presence: any) => {
-        // console.log("Online presence:", presence);
+    const handleOnlinePresence = (presence: { isOnline: boolean; lastOnline: string; userId: string }) => {
+        const isOnline = presence.isOnline && (presence.userId  !== Qiscus.currentUser().email); // Get the online status
+        const onlineStatus = isOnline ? 'Online' : `Last seen: ${dateFns.format(new Date(presence.lastOnline), 'PPpp')}`;
+
+        // Update the app bar with the online/offline indicator
+        router.setOptions({
+            headerRight: () => (
+                <View style={styles.onlineIndicatorContainer}>
+                    <View style={[styles.indicator, isOnline ? styles.online : styles.offline]} />
+                    <Text style={styles.statusText}>{onlineStatus}</Text>
+                </View>
+            ),
+        });
     };
 
     const handleTyping = (typingEvent: any) => {
@@ -440,6 +484,27 @@ const ChatRoomScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+    onlineIndicatorContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginRight: 10,
+    },
+    indicator: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        marginRight: 5,
+    },
+    online: {
+        backgroundColor: 'green',
+    },
+    offline: {
+        backgroundColor: 'gray',
+    },
+    statusText: {
+        fontSize: 14,
+        color: '#000',
+    },
     modalContainer: {
         flex: 1,
         justifyContent: 'center',
