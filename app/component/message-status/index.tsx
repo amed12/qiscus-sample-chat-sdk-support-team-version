@@ -43,7 +43,7 @@ const MessageStatus: React.FC<MessageStatusProps> = ({ status }) => {
     if (status === 'read') {
       // Green color for read
       return readUri ? (
-        <Image style={[styles.iconStatus, { tintColor: 'white' }]} source={{ uri: readUri }} />
+        <Image style={[styles.iconStatus, { tintColor: 'black' }]} source={{ uri: readUri }} />
       ) : null;
     }
 

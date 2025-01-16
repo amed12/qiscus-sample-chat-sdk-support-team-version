@@ -52,7 +52,7 @@ const ChatRoomScreen: React.FC = () => {
                 .map(() => xs.from(Qiscus.qiscus?.getRoomById(roomId))) // Get room info after login
                 .flatten() // Flatten the stream of streams
                 .subscribe({
-                    next: (roomData) => {
+                    next: (roomData: { id: string ,last_comment_id : string }) => {
                         setRoom(roomData);
                         Qiscus.qiscus.publishOnlinePresence(true);
                     },
@@ -137,7 +137,7 @@ const ChatRoomScreen: React.FC = () => {
             Qiscus.newMessage$().map((newMessage: any) => handleNewMessage(newMessage)), // Use Qiscus
             Qiscus.messageRead$().map((event: any) => {
                 try {
-                    console.log('read come', event['comment']);
+                    // console.log('read come', event['comment']);
 
                     // Access event.comment directly, as it might already be an object
                     handleNewMessage(event['comment']);
@@ -189,9 +189,10 @@ const ChatRoomScreen: React.FC = () => {
     };
 
     // Handlers for the different events
-    const handleNewMessage = (newMessage: any) => {
+    const handleNewMessage = (newMessage: Message) => {
 
         flatListRef.current?.scrollToEnd({ animated: true });
+        Qiscus.qiscus.readComment(room.id, newMessage.id);
 
         setMessages((prevMessages) => {
             // Check if the message ID already exists in the list
@@ -252,7 +253,7 @@ const ChatRoomScreen: React.FC = () => {
     };
 
     const handleOnlinePresence = (presence: any) => {
-        console.log("Online presence:", presence);
+        // console.log("Online presence:", presence);
     };
 
     const handleTyping = (typingEvent: any) => {
