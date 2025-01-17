@@ -125,12 +125,12 @@ export function init(): void {
         });
       },
       commentDeliveredCallback: (messages) => {
-        // console.log('Message delivered:', messages);
+        console.log('Message delivered:', messages);
         event.emit('event', { kind: 'comment-delivered', data: messages });
 
       },
       commentReadCallback: (messages) => {
-        // console.log('Message read:', messages);
+        console.log('Message read:', messages);
         event.emit('event', { kind: 'comment-read',data: messages });
       },
       presenceCallback: (data, userId) => {
@@ -145,7 +145,7 @@ export function init(): void {
         event.emit('event', { kind: 'typing', data });
       },
       onReconnectCallback: (data) => {
-        console.log('Reconnected:', data);
+        console.log('Reconnected:', JSON.stringify(data));
       },
       commentDeletedCallback: (data) => {
         console.log('Comment deleted:', data);
@@ -154,6 +154,10 @@ export function init(): void {
       roomClearedCallback: (data) => {
         console.log('Room cleared:', data);
         event.emit('event', { kind: 'room-cleared', data });
+      },
+      roomChangedCallback: (data) => {
+        console.log('Room changed:', data);
+        event.emit('event', { kind: 'room-changed', data });
       },
     },
   });

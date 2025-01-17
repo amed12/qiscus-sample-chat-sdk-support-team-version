@@ -38,6 +38,11 @@ const ChatRoomScreen: React.FC = () => {
     const [room, setRoom] = useState<any>(null);
     const [fileURL, setFileURL] = useState<string | null>(null);
     const [caption, setCaption] = useState<string>('');
+
+
+    // State to manage modal visibility and the selected message
+    const [isModalVisible, setModalVisible] = useState(false);
+    const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
     const [isCaptionModalVisible, setIsCaptionModalVisible] = useState<boolean>(false);
     const [isLoadMoreable, setIsLoadMoreable] = useState<boolean>(true);
     const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -53,7 +58,7 @@ const ChatRoomScreen: React.FC = () => {
                 .map(() => xs.from(Qiscus.qiscus?.getRoomById(roomId))) // Get room info after login
                 .flatten() // Flatten the stream of streams
                 .subscribe({
-                    next: (roomData: { id: string, last_comment_id: string }) => {
+                    next: (roomData: { id: string, last_comment_id: string, name: string }) => {
                         setRoom(roomData);
                         Qiscus.qiscus.publishOnlinePresence(true);
                     },
@@ -130,7 +135,7 @@ const ChatRoomScreen: React.FC = () => {
         };
 
         // Load room info and messages
-        const roomSubscription = loadRoomInfo();
+        // const roomSubscription = loadRoomInfo();
         const messageSubscription = loadRoomMessages();
 
         // Handle Qiscus event streams (new message, read, delivered, typing, online presence)
@@ -170,7 +175,7 @@ const ChatRoomScreen: React.FC = () => {
         return () => {
             console.log('Unsubscribing from chat room events');
             subscription.unsubscribe();
-            roomSubscription.unsubscribe();
+            // roomSubscription.unsubscribe();
             messageSubscription.unsubscribe();
             Qiscus.qiscus.publishOnlinePresence(false);
             Qiscus.qiscus?.exitChatRoom(); // Use Qiscus.qiscus
@@ -180,17 +185,9 @@ const ChatRoomScreen: React.FC = () => {
     useEffect(() => {
         const updateTitle = async () => {
             if (!room || !Qiscus.currentUser()) return;
-
-            const currentUserEmail = Qiscus.currentUser().email;
-            const otherParticipant = room.participants.find(
-                (participant) => participant.email !== currentUserEmail
-            );
-
-            if (otherParticipant) {
-                router.setOptions({
-                    headerTitle: otherParticipant.username || otherParticipant.name || 'Chat',
-                });
-            }
+            router.setOptions({
+                headerTitle: room.name || 'Chat',
+            });
         };
 
         updateTitle();
@@ -225,7 +222,7 @@ const ChatRoomScreen: React.FC = () => {
     const handleNewMessage = (newMessage: Message) => {
 
         flatListRef.current?.scrollToEnd({ animated: true });
-        Qiscus.qiscus.readComment(room.id, newMessage.id);
+        Qiscus.qiscus.readComment(roomId, newMessage.id);
 
         setMessages((prevMessages) => {
             // Check if the message ID already exists in the list
@@ -249,6 +246,41 @@ const ChatRoomScreen: React.FC = () => {
             console.log('not update status and add');
             return [...prevMessages, newMessage];
         });
+    };
+
+    const deleteMessage = async (messageId: string, forEveryOne: boolean = false) => {
+        try {
+            console.log('Deleting message:', messageId, roomId);
+            
+            await Qiscus.qiscus?.deleteComment(roomId, [""+messageId],forEveryOne); // Call Qiscus API to delete the comment
+            setMessages((prevMessages) =>
+                prevMessages.filter((msg) => msg.id !== messageId) // Remove the message locally
+            );
+        } catch (error) {
+            console.error('Error deleting message:', error);
+        }
+    };
+
+    // Function to handle long press on a message
+    const handleLongPress = (message: Message) => {
+        // Show confirmation modal
+        setModalVisible(true);
+        setSelectedMessage(message);
+    };
+
+    // Function to confirm delete
+    const confirmDelete = () => {
+        if (selectedMessage) {
+            deleteMessage(selectedMessage.id);
+        }
+        setModalVisible(false);
+    };
+
+    const confirmDeleteEveryone = () => {
+        if (selectedMessage) {
+            deleteMessage(selectedMessage.id, true);
+        }
+        setModalVisible(false);
     };
 
     const handleMessageRead = ({ comment }: any) => {
@@ -286,7 +318,7 @@ const ChatRoomScreen: React.FC = () => {
     };
 
     const handleOnlinePresence = (presence: { isOnline: boolean; lastOnline: string; userId: string }) => {
-        const isOnline = presence.isOnline && (presence.userId  !== Qiscus.currentUser().email); // Get the online status
+        const isOnline = presence.isOnline && (presence.userId !== Qiscus.currentUser().email); // Get the online status
         const onlineStatus = isOnline ? 'Online' : `Last seen: ${dateFns.format(new Date(presence.lastOnline), 'PPpp')}`;
 
         // Update the app bar with the online/offline indicator
@@ -346,7 +378,6 @@ const ChatRoomScreen: React.FC = () => {
     // Render a chat bubble for each message
     const renderMessage = ({ item }: { item: Message }) => {
         if (item.type === 'date') {
-            // If the message is of type 'date', center it with specific styles
             return (
                 <View style={styles.dateMessageContainer}>
                     <Text style={styles.dateMessageText}>{item.message}</Text>
@@ -356,7 +387,8 @@ const ChatRoomScreen: React.FC = () => {
 
         const isMe = item.sender === 'me';
         return (
-            <View
+            <TouchableOpacity
+                onLongPress={() => handleLongPress(item)} // Trigger long press action
                 style={[
                     styles.messageContainer,
                     isMe ? styles.myMessageContainer : styles.otherMessageContainer,
@@ -366,7 +398,7 @@ const ChatRoomScreen: React.FC = () => {
                     {item.message}
                 </Text>
                 {isMe && <MessageStatus status={item.status} />}
-            </View>
+            </TouchableOpacity>
         );
     };
 
@@ -435,6 +467,25 @@ const ChatRoomScreen: React.FC = () => {
                 onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
                 showsVerticalScrollIndicator={false}
             />
+
+            <Modal
+                visible={isModalVisible}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalDeleteContainer}>
+                        <Text style={styles.modalDeleteTitle}>Delete Message</Text>
+                        <Text style={styles.modalText}>Are you sure you want to delete this message?</Text>
+                        <View style={styles.modalDeleteButtons}>
+                            <Button title="Cancel" onPress={() => setModalVisible(false)} />
+                            <Button title="Delete" onPress={confirmDelete} />
+                            <Button title="Delete for Everyoone" onPress={confirmDeleteEveryone} />
+                        </View>
+                    </View>
+                </View>
+            </Modal>
 
 
             <Modal
@@ -629,6 +680,35 @@ const styles = StyleSheet.create({
     photoButtonText: {
         color: '#fff',
         fontWeight: 'bold',
+    },
+    modalOverlay: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    },
+    modalDeleteContainer: {
+        width: '80%',
+        backgroundColor: '#fff',
+        borderRadius: 10,
+        padding: 20,
+        alignItems: 'center',
+    },
+    modalDeleteTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 10,
+    },
+    modalText: {
+        fontSize: 14,
+        color: '#333',
+        textAlign: 'center',
+        marginBottom: 20,
+    },
+    modalDeleteButtons: {
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        width: '100%',
     },
 });
 
