@@ -1,19 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
-    View,
-    FlatList,
-    TextInput,
     Button,
-    Text,
-    StyleSheet,
-    TouchableOpacity,
-    KeyboardAvoidingView,
+    FlatList,
     Image,
-    Platform,
+    KeyboardAvoidingView,
     Modal,
+    Platform,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import * as Qiscus from '../../qiscus'; // Refactored import for Qiscus
-import { useLocalSearchParams, useNavigation } from 'expo-router';
+import {useLocalSearchParams, useNavigation} from 'expo-router';
 import xs from 'xstream';
 import * as dateFns from 'date-fns';
 import MessageStatus from '../../component/message-status';
@@ -24,7 +24,7 @@ interface Message {
     unique_temp_id: string;
     message: string;
     type: string;
-    sender: string; // e.g., 'me' or 'other'
+    email: string; // e.g., 'me' or 'other'
     status: string;
     timestamp: number;
 }
@@ -118,7 +118,7 @@ const ChatRoomScreen: React.FC = () => {
                             message: msg.message,
                             timestamp: msg.timestamp,
                             status: msg.status,
-                            sender: msg.email === Qiscus.currentUser().email ? 'me' : 'other',
+                            email: msg.email,
                         }));
 
                         // Apply the message formatting to insert date separators
@@ -135,7 +135,7 @@ const ChatRoomScreen: React.FC = () => {
         };
 
         // Load room info and messages
-        // const roomSubscription = loadRoomInfo();
+        const roomSubscription = loadRoomInfo();
         const messageSubscription = loadRoomMessages();
 
         // Handle Qiscus event streams (new message, read, delivered, typing, online presence)
@@ -175,7 +175,7 @@ const ChatRoomScreen: React.FC = () => {
         return () => {
             console.log('Unsubscribing from chat room events');
             subscription.unsubscribe();
-            // roomSubscription.unsubscribe();
+            roomSubscription.unsubscribe();
             messageSubscription.unsubscribe();
             Qiscus.qiscus.publishOnlinePresence(false);
             Qiscus.qiscus?.exitChatRoom(); // Use Qiscus.qiscus
@@ -206,7 +206,7 @@ const ChatRoomScreen: React.FC = () => {
     }, [room, router]);
 
     const statusOrder = {
-        sending: 1,
+        pending: 1,
         sent: 2,
         failed: 2,
         delivered: 3,
@@ -251,7 +251,7 @@ const ChatRoomScreen: React.FC = () => {
     const deleteMessage = async (messageId: string, forEveryOne: boolean = false) => {
         try {
             console.log('Deleting message:', messageId, roomId);
-            
+
             await Qiscus.qiscus?.deleteComment(roomId, [""+messageId],forEveryOne); // Call Qiscus API to delete the comment
             setMessages((prevMessages) =>
                 prevMessages.filter((msg) => msg.id !== messageId) // Remove the message locally
@@ -337,17 +337,11 @@ const ChatRoomScreen: React.FC = () => {
     };
 
     const prepareMessage = (messageText: string): Message => {
-        const date = new Date();
-
-        return {
-            id: '' + date.getTime(),
-            message: messageText,
-            type: 'text',
-            status: 'sending',
-            sender: 'me',
-            timestamp: date.getTime(),
-            unique_temp_id: 'ts-rn' + date.getTime()
-        };
+        return Qiscus.qiscus.generateCustomMessage(
+            {
+                text: messageText,
+                type: 'text',
+            });
     };
 
     // Send a message
@@ -385,7 +379,7 @@ const ChatRoomScreen: React.FC = () => {
             );
         }
 
-        const isMe = item.sender === 'me';
+        const isMe = item.email === Qiscus.currentUser().email; // Check if the message is from the current user
         return (
             <TouchableOpacity
                 onLongPress={() => handleLongPress(item)} // Trigger long press action

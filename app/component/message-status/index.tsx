@@ -31,7 +31,7 @@ const MessageStatus: React.FC<MessageStatusProps> = ({ status }) => {
 
   // Helper function to render the correct image or animation based on the message status
   const renderMessageStatus = () => {
-    if (status === 'sending') return <AnimatedSending />;
+    if (status === 'pending') return <AnimatedSending />;
 
     if (status === 'sent' || status === 'delivered') {
       // Gray color for delivered
