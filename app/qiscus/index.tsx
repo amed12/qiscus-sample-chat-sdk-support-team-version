@@ -2,6 +2,7 @@ import xs, { Stream } from 'xstream';
 import mitt from 'mitt';
 import { Platform } from 'react-native';
 import QiscusSDK from 'qiscus-sdk-core';
+import * as Notifications from 'expo-notifications';
 
 // Define types for the QiscusSDK and event types
 type AuthData = any;
@@ -110,9 +111,25 @@ export function init(): void {
     AppId: appId,
     options: {
       debugMode: true,
-      loginSuccessCallback: (authData) => {
+      loginSuccessCallback: async (authData) => {
         event.emit('event', { kind: 'login-success', data: authData });
         console.log('Successfully logged in:', authData);
+        
+        // Request FCM token and register it after successful login
+        if (Platform.OS !== 'web') {
+          try {
+            const { status } = await Notifications.requestPermissionsAsync();
+              if (status === 'granted') {
+                const token = (await Notifications.getExpoPushTokenAsync()).data;
+                console.log('Expo push token:', token);
+                setDeviceToken(token)
+                  .then(() => console.log('Device token registered successfully'))
+                  .catch(error => console.error('Failed to register device token:', error));
+              }
+          } catch (error) {
+            console.error('Failed to get push notification token:', error);
+          }
+        }
       },
       loginErrorCallback: (error) => {
         console.error('Login failed:', error);
