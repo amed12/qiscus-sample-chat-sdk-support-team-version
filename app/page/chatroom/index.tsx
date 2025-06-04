@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     Button,
     FlatList,
@@ -13,7 +13,7 @@ import {
     View,
 } from 'react-native';
 import * as Qiscus from '../../qiscus'; // Refactored import for Qiscus
-import {useLocalSearchParams, useNavigation} from 'expo-router';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import xs from 'xstream';
 import * as dateFns from 'date-fns';
 import MessageStatus from '../../component/message-status';
@@ -60,6 +60,11 @@ const ChatRoomScreen: React.FC = () => {
                 .subscribe({
                     next: (roomData: { id: string, last_comment_id: string, name: string }) => {
                         setRoom(roomData);
+                        Qiscus.qiscus.updateProfile({
+                            name: 'Real Bro', // String
+                            avatar_url: 'https://avatar.iran.liara.run/public/20', // String
+                            extras: {} // Object
+                        });
                         Qiscus.qiscus.publishOnlinePresence(true);
                     },
                     error: function (err) {
@@ -222,7 +227,7 @@ const ChatRoomScreen: React.FC = () => {
     const handleNewMessage = (newMessage: Message) => {
 
         flatListRef.current?.scrollToEnd({ animated: true });
-        Qiscus.qiscus.readComment(roomId, newMessage.id);
+        // Qiscus.qiscus.readComment(roomId, newMessage.id);
 
         setMessages((prevMessages) => {
             // Check if the message ID already exists in the list
@@ -252,7 +257,7 @@ const ChatRoomScreen: React.FC = () => {
         try {
             console.log('Deleting message:', messageId, roomId);
 
-            await Qiscus.qiscus?.deleteComment(roomId, [""+messageId],forEveryOne); // Call Qiscus API to delete the comment
+            await Qiscus.qiscus?.deleteComment(roomId, ["" + messageId], forEveryOne); // Call Qiscus API to delete the comment
             setMessages((prevMessages) =>
                 prevMessages.filter((msg) => msg.id !== messageId) // Remove the message locally
             );
@@ -365,7 +370,16 @@ const ChatRoomScreen: React.FC = () => {
                 newMessage.status = 'failed';
                 handleNewMessage(newMessage);
                 setIsSending(false);
-                console.log('Error sending message', error);
+                try {
+                    const errorData = error.response?.data || error;
+                    if (errorData.error?.detailed_messages) {
+                        console.error('Detailed error:', errorData.error.detailed_messages.join(', '));
+                    } else if (errorData.error?.message) {
+                        console.error('Error message:', errorData.error.message);
+                    }
+                } catch (parseError) {
+                    console.error('Failed to parse error details:', parseError);
+                }
             });
     };
 

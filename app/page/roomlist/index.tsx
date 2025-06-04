@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   StyleSheet,
@@ -9,6 +9,8 @@ import {
   TextInput,
   Button,
   Text,
+  Modal,
+  ScrollView,
 } from 'react-native';
 import xs from 'xstream';
 import { router } from 'expo-router';
@@ -33,6 +35,11 @@ interface RoomListScreenState {
   targetUserId: string;
   message: string;
   isSending: boolean;
+  isGroupModalVisible: boolean;
+  groupName: string;
+  groupMembers: string;
+  isCreatingGroup: boolean;
+  groupError: string;
 }
 
 export default class RoomListScreen extends React.Component<{}, RoomListScreenState> {
@@ -43,6 +50,11 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
     targetUserId: '',
     message: '',
     isSending: false,
+    isGroupModalVisible: false,
+    groupName: '',
+    groupMembers: '',
+    isCreatingGroup: false,
+    groupError: '',
   };
 
   subscription: any;
@@ -178,9 +190,18 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
         this.setState({ targetUserId: '', message: '', isSending: false });
         this._loadRoomList(); // Reload the room list after sending the message
       })
-      .catch((err: any) => {
-        console.error('Error sending message:', err);
+      .catch((error: any) => {
         this.setState({ isSending: false });
+        try {
+          const errorData = error.response?.data || error;
+          if (errorData.error?.detailed_messages) {
+            console.error('Detailed error:', errorData.error.detailed_messages.join(', '));
+          } else if (errorData.error?.message) {
+            console.error('Error message:', errorData.error.message);
+          }
+        } catch (parseError) {
+          console.error('Failed to parse error details:', parseError);
+        }
       });
   };
 
@@ -241,6 +262,94 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
     );
   };
 
+  // Group chat creation handlers
+  openGroupModal = () => {
+    this.setState({ isGroupModalVisible: true, groupName: '', groupMembers: '', groupError: '' });
+  };
+
+  closeGroupModal = () => {
+    this.setState({ isGroupModalVisible: false, groupName: '', groupMembers: '', groupError: '' });
+  };
+
+  handleCreateGroup = async () => {
+    const { groupName, groupMembers } = this.state;
+    if (!groupName.trim() || !groupMembers.trim()) {
+      this.setState({ groupError: 'Group name and members are required.' });
+      return;
+    }
+    this.setState({ isCreatingGroup: true, groupError: '' });
+    try {
+      // Members input: comma-separated user IDs
+      const memberIds = groupMembers.split(',').map((id) => id.trim()).filter(Boolean);
+      // Replace with your group creation logic (assuming qiscus.createGroupRoom exists)
+      await qiscus.createGroupRoom(groupName, memberIds);
+      this.setState({ isGroupModalVisible: false, groupName: '', groupMembers: '', isCreatingGroup: false, groupError: '' });
+      this._loadRoomList();
+    } catch (error) {
+      let errorMsg = 'Failed to create group.';
+      try {
+        const errorData = error.response?.data || error;
+        if (errorData.error?.detailed_messages) {
+          errorMsg = errorData.error.detailed_messages.join(', ');
+        } else if (errorData.error?.message) {
+          errorMsg = errorData.error.message;
+        }
+      } catch {}
+      this.setState({ groupError: errorMsg, isCreatingGroup: false });
+    }
+  };
+
+  renderGroupModal = () => {
+    const { isGroupModalVisible, groupName, groupMembers, isCreatingGroup, groupError } = this.state;
+    return (
+      <Modal
+        visible={isGroupModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={this.closeGroupModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Create Group Chat</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Group Name"
+              value={groupName}
+              onChangeText={(text) => this.setState({ groupName: text })}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Member User IDs (comma separated)"
+              value={groupMembers}
+              onChangeText={(text) => this.setState({ groupMembers: text })}
+            />
+            {groupError ? <Text style={styles.errorText}>{groupError}</Text> : null}
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+              <Button title="Cancel" onPress={this.closeGroupModal} disabled={isCreatingGroup} />
+              <View style={{ width: 8 }} />
+              <Button
+                title={isCreatingGroup ? 'Creating...' : 'Create'}
+                onPress={this.handleCreateGroup}
+                disabled={isCreatingGroup}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+    );
+  };
+
+  renderFloatingButton = () => (
+    <TouchableOpacity
+      style={styles.fab}
+      onPress={this.openGroupModal}
+      activeOpacity={0.7}
+      accessibilityLabel="Create Group Chat"
+    >
+      <Text style={styles.fabIcon}>＋</Text>
+    </TouchableOpacity>
+  );
+
   render() {
     const avatarURL = this.state.avatarURI ?? 'https://via.placeholder.com/120x120';
     const { rooms } = this.state;
@@ -264,7 +373,13 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
             />
           )}
         />
-        {rooms.length === 0 ? this.renderEmptyState() : this.renderRoomList()}
+        {rooms.length === 0 ? this.renderEmptyState() : (
+          <>
+            {this.renderRoomList()}
+            {this.renderFloatingButton()}
+            {this.renderGroupModal()}
+          </>
+        )}
       </View>
     );
   }
@@ -273,6 +388,8 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
 const styles = StyleSheet.create({
   container: {
     height: '100%',
+    flex: 1,
+    backgroundColor: '#fff',
   },
   btnAvatar: {
     height: 30,
@@ -299,9 +416,60 @@ const styles = StyleSheet.create({
     padding: 8,
     marginBottom: 12,
     borderRadius: 8,
+    backgroundColor: '#fff',
   },
   label: {
     fontSize: 16,
     marginBottom: 4,
+  },
+  fab: {
+    position: 'absolute',
+    right: 24,
+    bottom: 32,
+    backgroundColor: '#007AFF',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  fabIcon: {
+    color: '#fff',
+    fontSize: 32,
+    fontWeight: 'bold',
+    marginTop: -2,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    padding: 24,
+    borderRadius: 12,
+    width: '85%',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  errorText: {
+    color: 'red',
+    marginBottom: 8,
+    textAlign: 'center',
   },
 });
