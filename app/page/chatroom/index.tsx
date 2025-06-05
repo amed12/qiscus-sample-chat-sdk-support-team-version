@@ -60,11 +60,11 @@ const ChatRoomScreen: React.FC = () => {
                 .subscribe({
                     next: (roomData: { id: string, last_comment_id: string, name: string }) => {
                         setRoom(roomData);
-                        Qiscus.qiscus.updateProfile({
-                            name: 'Real Bro', // String
-                            avatar_url: 'https://avatar.iran.liara.run/public/20', // String
-                            extras: {} // Object
-                        });
+                        // Qiscus.qiscus.updateProfile({
+                        //     name: 'Real Bro', // String
+                        //     avatar_url: 'https://avatar.iran.liara.run/public/20', // String
+                        //     extras: {} // Object
+                        // });
                         Qiscus.qiscus.publishOnlinePresence(true);
                     },
                     error: function (err) {

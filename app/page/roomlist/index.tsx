@@ -280,12 +280,18 @@ export default class RoomListScreen extends React.Component<{}, RoomListScreenSt
     this.setState({ isCreatingGroup: true, groupError: '' });
     try {
       // Members input: comma-separated user IDs
-      const memberIds = groupMembers.split(',').map((id) => id.trim()).filter(Boolean);
+      const memberIds = groupMembers.split(',')
+        .map(id => id.trim())
+        .filter(id => id !== '')
+        .map(id => id.toLowerCase());
       // Replace with your group creation logic (assuming qiscus.createGroupRoom exists)
-      await qiscus.createGroupRoom(groupName, memberIds);
+      await qiscus.createGroupRoom(groupName, memberIds, {
+        avatarURL: 'https://avatar.iran.liara.run/public/20',
+      });
       this.setState({ isGroupModalVisible: false, groupName: '', groupMembers: '', isCreatingGroup: false, groupError: '' });
       this._loadRoomList();
     } catch (error) {
+      console.log('error', error);
       let errorMsg = 'Failed to create group.';
       try {
         const errorData = error.response?.data || error;
