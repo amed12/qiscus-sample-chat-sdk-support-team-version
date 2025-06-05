@@ -3,6 +3,7 @@ import mitt from 'mitt';
 import { Platform } from 'react-native';
 import QiscusSDK from 'qiscus-sdk-core';
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 
 // Define types for the QiscusSDK and event types
 type AuthData = any;
@@ -119,13 +120,15 @@ export function init(): void {
         if (Platform.OS !== 'web') {
           try {
             const { status } = await Notifications.requestPermissionsAsync();
-              if (status === 'granted') {
-                const token = (await Notifications.getExpoPushTokenAsync()).data;
-                console.log('Expo push token:', token);
-                setDeviceToken(token)
-                  .then(() => console.log('Device token registered successfully'))
-                  .catch(error => console.error('Failed to register device token:', error));
-              }
+            if (status === 'granted') {
+              const res = await Notifications.getExpoPushTokenAsync({
+                projectId: Constants.expoConfig.extra.eas.projectId,
+              });
+              console.log('Expo push token:', res.data);
+              setDeviceToken(res.data)
+                .then(() => console.log('Device token registered successfully'))
+                .catch(error => console.error('Failed to register device token:', error));
+            }
           } catch (error) {
             console.error('Failed to get push notification token:', error);
           }
@@ -148,7 +151,7 @@ export function init(): void {
       },
       commentReadCallback: (messages) => {
         console.log('Message read:', messages);
-        event.emit('event', { kind: 'comment-read',data: messages });
+        event.emit('event', { kind: 'comment-read', data: messages });
       },
       presenceCallback: (data, userId) => {
         const [isOnline, lastOnline] = data.split(':');
