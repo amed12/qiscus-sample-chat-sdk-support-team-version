@@ -12,14 +12,14 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.qiscus.supportchatsdk"
+      "bundleIdentifier": "com.qiscus.chat.sample"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.qiscus.supportchatsdk"
+      "package": "com.qiscus.chat.sample"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -28,6 +28,15 @@
       "expo-router",
       "expo-asset"
     ],
-    "scheme": "supportchatsdk"
+    "scheme": "supportchatsdk",
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "8e3c4bb0-bae9-4ae2-9dca-cee6cbd87496"
+      }
+    },
+    "owner": "amed12"
   }
 }
