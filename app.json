@@ -1,42 +1,4 @@
 {
-  "expo": {
-    "name": "support-chat-sdk-sample",
-    "slug": "support-chat-sdk-sample",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.qiscus.chat.sample"
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
-      "package": "com.qiscus.chat.sample"
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "plugins": [
-      "expo-router",
-      "expo-asset"
-    ],
-    "scheme": "supportchatsdk",
-    "extra": {
-      "router": {
-        "origin": false
-      },
-      "eas": {
-        "projectId": "8e3c4bb0-bae9-4ae2-9dca-cee6cbd87496"
-      }
-    },
-    "owner": "amed12"
-  }
+  "name": "support-chat-sdk-sample",
+  "displayName": "Support Chat SDK Sample"
 }
